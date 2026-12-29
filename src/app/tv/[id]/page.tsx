@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getMediaDetails, getWatchProviders } from "@/lib/tmdb";
+import { getMediaDetails, getMediaImages, getWatchProviders } from "@/lib/tmdb";
 import MovieDetailClient from "@/components/MovieDetailClient";
 
 export default async function TvPage({
@@ -11,14 +11,22 @@ export default async function TvPage({
 
   let series;
   let watchProviders;
+  let screenshots;
   try {
-    [series, watchProviders] = await Promise.all([
+    [series, watchProviders, screenshots] = await Promise.all([
       getMediaDetails("tv", id),
       getWatchProviders("tv", id),
+      getMediaImages("tv", id),
     ]);
   } catch {
     notFound();
   }
   if (!series?.id) notFound();
-  return <MovieDetailClient movie={series} watchProviders={watchProviders} />;
+  return (
+    <MovieDetailClient
+      movie={series}
+      watchProviders={watchProviders}
+      screenshots={screenshots}
+    />
+  );
 }

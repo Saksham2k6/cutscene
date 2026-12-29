@@ -35,6 +35,7 @@ import {
 } from "@/lib/constants";
 import {
   TMDB_IMG,
+  type MediaScreenshot,
   type TmdbCastMember,
   type TmdbCrewMember,
   type TmdbMovie,
@@ -43,6 +44,7 @@ import {
 } from "@/lib/tmdb";
 import { computeBlendedVerdict, ORDERED_VERDICTS } from "@/lib/verdictBlend";
 import CastCrewSection from "./CastCrewSection";
+import ScreenshotGallery from "./ScreenshotGallery";
 import TmdbReviewsSection from "./TmdbReviewsSection";
 import WhereToWatch from "./WhereToWatch";
 import type { User } from "@supabase/supabase-js";
@@ -292,9 +294,11 @@ function OverallCraftRing({
 export default function MovieDetailClient({
   movie,
   watchProviders,
+  screenshots,
 }: {
   movie: MovieWithCredits;
   watchProviders?: WatchProvidersBundle;
+  screenshots?: MediaScreenshot[];
 }) {
   const supabase = createClient();
   const palette = getMoviePalette(movie.id);
@@ -983,6 +987,12 @@ export default function MovieDetailClient({
         {watchProviders && (
           <div className="mt-6">
             <WhereToWatch providers={watchProviders} title={movie.title} />
+          </div>
+        )}
+
+        {screenshots && screenshots.length > 0 && (
+          <div className="mt-6">
+            <ScreenshotGallery screenshots={screenshots} title={movie.title} />
           </div>
         )}
 

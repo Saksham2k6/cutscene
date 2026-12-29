@@ -536,3 +536,47 @@ export async function getWatchProviders(
     return { IN: null, US: null };
   }
 }
+
+export interface MediaScreenshot {
+  file_path: string;
+  width: number;
+  height: number;
+  vote_average: number;
+  iso_639_1: string | null;
+}
+
+export async function getMediaImages(
+  mediaType: MediaType,
+  id: string | number,
+  limit: number = 12
+): Promise<MediaScreenshot[]> {
+  try {
+    const data = await tmdbFetch<{ backdrops?: MediaScreenshot[] }>(
+      `/${mediaType}/${id}/images?include_image_language=null,en`
+    );
+
+    const raw = data.backdrops || [];
+    const seen = new Set<string>();
+
+    // Prefer clean textless scene stills (iso_639_1 === null) first
+    const sorted = [...raw].sort((a, b) => {
+      const aClean = a.iso_639_1 === null ? 1 : 0;
+      const bClean = b.iso_639_1 === null ? 1 : 0;
+      if (aClean !== bClean) return bClean - aClean;
+      return (b.vote_average || 0) - (a.vote_average || 0);
+    });
+
+    const unique: MediaScreenshot[] = [];
+    for (const img of sorted) {
+      if (!img.file_path || seen.has(img.file_path)) continue;
+      seen.add(img.file_path);
+      unique.push(img);
+      if (unique.length >= limit) break;
+    }
+
+    return unique;
+  } catch (err) {
+    console.error("Failed to fetch media screenshots:", err);
+    return [];
+  }
+}
