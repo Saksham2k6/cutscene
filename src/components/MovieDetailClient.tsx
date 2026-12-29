@@ -39,10 +39,12 @@ import {
   type TmdbCrewMember,
   type TmdbMovie,
   type TmdbReview,
+  type WatchProvidersBundle,
 } from "@/lib/tmdb";
 import { computeBlendedVerdict, ORDERED_VERDICTS } from "@/lib/verdictBlend";
 import CastCrewSection from "./CastCrewSection";
 import TmdbReviewsSection from "./TmdbReviewsSection";
+import WhereToWatch from "./WhereToWatch";
 import type { User } from "@supabase/supabase-js";
 
 interface MovieWithCredits extends TmdbMovie {
@@ -287,7 +289,13 @@ function OverallCraftRing({
   );
 }
 
-export default function MovieDetailClient({ movie }: { movie: MovieWithCredits }) {
+export default function MovieDetailClient({
+  movie,
+  watchProviders,
+}: {
+  movie: MovieWithCredits;
+  watchProviders?: WatchProvidersBundle;
+}) {
   const supabase = createClient();
   const palette = getMoviePalette(movie.id);
   const mediaType = movie.media_type || "movie";
@@ -971,6 +979,12 @@ export default function MovieDetailClient({ movie }: { movie: MovieWithCredits }
             </div>
           </div>
         </section>
+
+        {watchProviders && (
+          <div className="mt-6">
+            <WhereToWatch providers={watchProviders} title={movie.title} />
+          </div>
+        )}
 
         {/* SECTION TABS */}
         <div

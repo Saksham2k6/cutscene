@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getMovieDetails } from "@/lib/tmdb";
+import { getMovieDetails, getWatchProviders } from "@/lib/tmdb";
 import MovieDetailClient from "@/components/MovieDetailClient";
 
 export default async function MoviePage({
@@ -10,11 +10,15 @@ export default async function MoviePage({
   const { id } = await params;
 
   let movie;
+  let watchProviders;
   try {
-    movie = await getMovieDetails(id);
+    [movie, watchProviders] = await Promise.all([
+      getMovieDetails(id),
+      getWatchProviders("movie", id),
+    ]);
   } catch {
     notFound();
   }
   if (!movie?.id) notFound();
-  return <MovieDetailClient movie={movie} />;
+  return <MovieDetailClient movie={movie} watchProviders={watchProviders} />;
 }

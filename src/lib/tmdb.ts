@@ -497,3 +497,42 @@ export async function getMediaByRatingRange(
     24
   );
 }
+
+export interface WatchProviderItem {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string;
+}
+
+export interface WatchRegionData {
+  link?: string;
+  flatrate?: WatchProviderItem[];
+  free?: WatchProviderItem[];
+  ads?: WatchProviderItem[];
+  rent?: WatchProviderItem[];
+  buy?: WatchProviderItem[];
+}
+
+export interface WatchProvidersBundle {
+  IN: WatchRegionData | null;
+  US: WatchRegionData | null;
+}
+
+export async function getWatchProviders(
+  mediaType: MediaType,
+  id: string | number
+): Promise<WatchProvidersBundle> {
+  try {
+    const data = await tmdbFetch<{
+      results?: Record<string, WatchRegionData>;
+    }>(`/${mediaType}/${id}/watch/providers`);
+
+    return {
+      IN: data.results?.IN || null,
+      US: data.results?.US || null,
+    };
+  } catch (err) {
+    console.error("Failed to fetch watch providers:", err);
+    return { IN: null, US: null };
+  }
+}
