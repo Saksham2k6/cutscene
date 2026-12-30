@@ -4,14 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
+  ArrowRight,
   Award,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Flame,
   Loader2,
   Search,
+  Shuffle,
   Snowflake,
   Sparkles,
-  Tag,
   X,
 } from "lucide-react";
 import { TMDB_IMG, type TmdbMovie } from "@/lib/tmdb";
@@ -92,6 +95,8 @@ export default function ExploreClient({
   const [hoveredSpotlight, setHoveredSpotlight] = useState<TmdbMovie | null>(null);
   const [prevBgPath, setPrevBgPath] = useState<string | null>(null);
 
+  const heroCandidates = useMemo(() => items.slice(0, 6), [items]);
+
   const spotlight =
     hoveredSpotlight &&
     items.some(
@@ -99,6 +104,12 @@ export default function ExploreClient({
     )
       ? hoveredSpotlight
       : items[0] || null;
+
+  const activeHeroIdx = spotlight
+    ? heroCandidates.findIndex(
+        (m) => m.id === spotlight.id && m.media_type === spotlight.media_type
+      )
+    : 0;
 
   async function handleLoadMore() {
     if (loadingMore || !hasMore) return;
@@ -157,13 +168,26 @@ export default function ExploreClient({
     }
   }
 
-  function handleHoverMovie(movie: TmdbMovie) {
+  function handleSelectSpotlight(movie: TmdbMovie) {
     if (movie.id === spotlight?.id && movie.media_type === spotlight?.media_type) {
       return;
     }
     const current = spotlight?.backdrop_path || spotlight?.poster_path || null;
     if (current) setPrevBgPath(current);
     setHoveredSpotlight(movie);
+  }
+
+  function stepSpotlight(dir: 1 | -1) {
+    if (heroCandidates.length <= 1) return;
+    const baseIdx = activeHeroIdx >= 0 ? activeHeroIdx : 0;
+    const nextIdx = (baseIdx + dir + heroCandidates.length) % heroCandidates.length;
+    handleSelectSpotlight(heroCandidates[nextIdx]);
+  }
+
+  function handleSurpriseMe() {
+    if (items.length === 0) return;
+    const pick = items[Math.floor(Math.random() * items.length)];
+    router.push(pick.media_type === "tv" ? `/tv/${pick.id}` : `/movie/${pick.id}`);
   }
 
   function buildUrl(next: {
@@ -198,6 +222,11 @@ export default function ExploreClient({
   const palette = getMoviePalette(spotlight?.id ?? 1);
   const bgPath = spotlight?.backdrop_path || spotlight?.poster_path;
   const spotlightKey = spotlight ? `${spotlight.media_type}:${spotlight.id}` : "";
+  const spotlightHref = spotlight
+    ? spotlight.media_type === "tv"
+      ? `/tv/${spotlight.id}`
+      : `/movie/${spotlight.id}`
+    : "/";
   const spotlightRating = spotlightKey ? verdicts[spotlightKey] : undefined;
   const spotlightVerdictMeta = spotlightRating
     ? VERDICT_TIERS.find((v) => v.id === spotlightRating.tier)
@@ -249,7 +278,7 @@ export default function ExploreClient({
           <img
             src={`${TMDB_IMG}/w1280${prevBgPath}`}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover object-top opacity-[0.68]"
+            className="absolute inset-0 h-full w-full object-cover object-top opacity-[0.65]"
           />
         )}
         {bgPath && (
@@ -268,65 +297,179 @@ export default function ExploreClient({
           className="absolute -right-24 bottom-0 h-[480px] w-[480px] rounded-full opacity-20 mix-blend-screen blur-[120px] transition-colors duration-700"
           style={{ background: palette.accent2 }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/45 to-[#060609]/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/55 to-[#060609]/96" />
         <SnowfallOverlay enabled={snowOn} />
       </div>
 
-      <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        {/* LIVE HOVER CINEMA SPOTLIGHT */}
+      <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
+        {/* INTERACTIVE CINEMA HERO SPOTLIGHT */}
         {spotlight && (
-          <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-black/35 p-6 shadow-2xl backdrop-blur-md sm:p-8">
-            <div className="min-h-[140px] max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono-slate rounded-full border border-white/20 bg-black/50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                  {spotlight.media_type === "tv" ? "Featured Series" : "Featured Film"}
-                </span>
-                {spotlight.release_date && (
-                  <span className="font-mono-slate hero-text-shadow text-xs text-zinc-200">
-                    {spotlight.release_date.slice(0, 4)}
+          <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-black/45 shadow-2xl backdrop-blur-md">
+            {/* Subtle Inner Backdrop Art */}
+            {spotlight.backdrop_path && (
+              <>
+                <img
+                  key={`hero-${spotlight.backdrop_path}`}
+                  src={`${TMDB_IMG}/w1280${spotlight.backdrop_path}`}
+                  alt=""
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35 transition duration-700"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07070c]/95 via-[#07070c]/80 to-[#07070c]/45" />
+              </>
+            )}
+
+            <div className="relative flex flex-col justify-between gap-6 p-5 sm:p-7 md:flex-row md:items-center">
+              {/* Left Info + Actions */}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono-slate rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                    {spotlight.media_type === "tv" ? "Featured Series" : "Featured Film"}
                   </span>
+                  {spotlight.release_date && (
+                    <span className="font-mono-slate text-xs text-zinc-300">
+                      {spotlight.release_date.slice(0, 4)}
+                    </span>
+                  )}
+                  {spotlight.genre_ids?.[0] && DISPLAY_GENRES[spotlight.genre_ids[0]] && (
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-zinc-100">
+                      {DISPLAY_GENRES[spotlight.genre_ids[0]]}
+                    </span>
+                  )}
+                  {spotlightVerdictMeta && spotlightRating && (
+                    <span
+                      className={`font-syne rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                        spotlightVerdictMeta.id === "masterpiece" ? "badge-masterpiece" : ""
+                      }`}
+                      style={
+                        spotlightVerdictMeta.id === "masterpiece"
+                          ? undefined
+                          : {
+                              backgroundColor: spotlightVerdictMeta.bg,
+                              color: spotlightVerdictMeta.color,
+                              border: `1px solid ${spotlightVerdictMeta.color}88`,
+                            }
+                      }
+                    >
+                      {spotlightVerdictMeta.label} · {spotlightRating.pct}%
+                    </span>
+                  )}
+                </div>
+
+                <Link href={spotlightHref} className="group block">
+                  <h1 className="font-display title-glow hero-text-shadow mt-2.5 line-clamp-1 text-2xl font-bold tracking-tight text-white transition group-hover:text-amber-300 sm:text-4xl lg:text-[42px]">
+                    {spotlight.title}
+                  </h1>
+                </Link>
+
+                {spotlight.overview && (
+                  <p className="hero-text-shadow mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-zinc-200/90">
+                    {spotlight.overview}
+                  </p>
                 )}
-                {spotlight.genre_ids?.[0] && DISPLAY_GENRES[spotlight.genre_ids[0]] && (
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white">
-                    {DISPLAY_GENRES[spotlight.genre_ids[0]]}
-                  </span>
-                )}
-                {spotlightVerdictMeta && spotlightRating && (
-                  <span
-                    className={`font-syne rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                      spotlightVerdictMeta.id === "masterpiece" ? "badge-masterpiece" : ""
-                    }`}
-                    style={
-                      spotlightVerdictMeta.id === "masterpiece"
-                        ? undefined
-                        : {
-                            backgroundColor: spotlightVerdictMeta.bg,
-                            color: spotlightVerdictMeta.color,
-                            border: `1px solid ${spotlightVerdictMeta.color}88`,
-                          }
-                    }
+
+                {/* Hero CTA Row + Carousel Switcher */}
+                <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href={spotlightHref}
+                    className="font-syne inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-extrabold text-zinc-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300"
                   >
-                    {spotlightVerdictMeta.label} · {spotlightRating.pct}%
-                  </span>
-                )}
+                    Rate the Craft
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={handleSurpriseMe}
+                    className="font-syne inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:border-amber-400/60 hover:text-amber-300"
+                  >
+                    <Shuffle className="h-3.5 w-3.5" />
+                    Surprise Me
+                  </button>
+
+                  {heroCandidates.length > 1 && (
+                    <div className="ml-auto flex items-center gap-1.5 md:ml-2">
+                      <button
+                        type="button"
+                        aria-label="Previous featured title"
+                        onClick={() => stepSpotlight(-1)}
+                        className="rounded-full border border-white/15 bg-black/55 p-2 text-zinc-200 transition hover:border-amber-400/60 hover:text-amber-300"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="font-mono-slate min-w-[36px] text-center text-[11px] text-zinc-300">
+                        {(activeHeroIdx >= 0 ? activeHeroIdx : 0) + 1}/{heroCandidates.length}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Next featured title"
+                        onClick={() => stepSpotlight(1)}
+                        className="rounded-full border border-white/15 bg-black/55 p-2 text-zinc-200 transition hover:border-amber-400/60 hover:text-amber-300"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <h1 className="font-display title-glow hero-text-shadow mt-3 line-clamp-1 text-3xl font-bold tracking-tight text-white sm:text-5xl">
-                {spotlight.title}
-              </h1>
+              {/* Right Framed Spotlight Poster + Quick Pick Dots (Desktop) */}
+              {spotlight.poster_path && (
+                <div className="hidden shrink-0 items-center gap-3 md:flex">
+                  <Link
+                    href={spotlightHref}
+                    className="group relative aspect-[2/3] w-32 overflow-hidden rounded-2xl border border-white/25 bg-zinc-900 shadow-2xl transition duration-300 hover:scale-[1.03] hover:border-amber-300/80 lg:w-36"
+                  >
+                    <img
+                      src={`${TMDB_IMG}/w500${spotlight.poster_path}`}
+                      alt={spotlight.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </Link>
 
-              {spotlight.overview && (
-                <p className="hero-text-shadow mt-2.5 line-clamp-2 text-sm leading-relaxed text-zinc-200/95">
-                  {spotlight.overview}
-                </p>
+                  {heroCandidates.length > 1 && (
+                    <div className="flex flex-col gap-1.5">
+                      {heroCandidates.map((candidate, idx) => {
+                        const isActive =
+                          candidate.id === spotlight.id &&
+                          candidate.media_type === spotlight.media_type;
+                        return (
+                          <button
+                            key={`${candidate.media_type}:${candidate.id}`}
+                            type="button"
+                            aria-label={`Spotlight ${candidate.title}`}
+                            title={candidate.title}
+                            onClick={() => handleSelectSpotlight(candidate)}
+                            className={`h-7 w-5 overflow-hidden rounded-md border transition ${
+                              isActive
+                                ? "scale-110 border-amber-400 ring-2 ring-amber-400/40"
+                                : "border-white/15 opacity-55 hover:opacity-100"
+                            }`}
+                          >
+                            {candidate.poster_path ? (
+                              <img
+                                src={`${TMDB_IMG}/w92${candidate.poster_path}`}
+                                alt={candidate.title}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-full w-full items-center justify-center bg-zinc-800 text-[9px] text-zinc-300">
+                                {idx + 1}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
         )}
 
-        {/* COMMAND BAR: All/Movies/Series + Sort + Genre Dropdown & Search */}
-        <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
+        {/* COMMAND BAR: Type + Sort + Wide Search */}
+        <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="glass-panel inline-flex items-center gap-1 rounded-full p-1">
               {(
                 [
@@ -375,42 +518,20 @@ export default function ExploreClient({
             </div>
           </div>
 
-          <form
-            onSubmit={handleSearch}
-            className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:max-w-lg"
-          >
-            <div className="glass-panel flex items-center gap-1.5 rounded-full px-3 py-1.5">
-              <Tag className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              <select
-                aria-label="Filter by genre"
-                value={activeGenre}
-                onChange={(e) =>
-                  router.push(buildUrl({ genre: e.target.value, q: searchInput.trim() }))
-                }
-                className="cursor-pointer bg-transparent pr-1 text-xs font-semibold text-white outline-none [&>option]:bg-zinc-950 [&>option]:text-white"
-              >
-                <option value="all">All Genres</option>
-                {Object.entries(GENRE_MAP).map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-                <option value="adult">Erotica &amp; 18+</option>
-              </select>
-            </div>
-
-            <div className="glass-panel flex flex-1 items-center rounded-full px-4 py-1.5 transition focus-within:border-amber-400/70">
+          <form onSubmit={handleSearch} className="w-full lg:max-w-md">
+            <div className="glass-panel flex items-center rounded-full px-4 py-1.5 transition focus-within:border-amber-400/70">
               <Search className="h-4 w-4 shrink-0 text-zinc-400" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search movies or web series..."
+                placeholder="Search any movie or web series..."
                 className="w-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-zinc-400"
               />
               {searchInput && (
                 <button
                   type="button"
+                  aria-label="Clear search"
                   onClick={() => {
                     setSearchInput("");
                     router.push(buildUrl({ q: "" }));
@@ -422,16 +543,16 @@ export default function ExploreClient({
               )}
               <button
                 type="submit"
-                className="font-syne rounded-full bg-white px-3.5 py-1 text-xs font-bold text-zinc-950 transition hover:bg-amber-300"
+                className="font-syne rounded-full bg-white px-4 py-1 text-xs font-bold text-zinc-950 transition hover:bg-amber-300"
               >
-                Go
+                Search
               </button>
             </div>
           </form>
         </div>
 
         {/* CUTSCENE VERDICT FILTER RIBBON */}
-        <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <span className="font-mono-slate hero-text-shadow shrink-0 text-[10px] uppercase tracking-widest text-zinc-300">
             Verdict:
           </span>
@@ -477,7 +598,7 @@ export default function ExploreClient({
         </div>
 
         {/* GENRE QUICK-PICK RIBBON */}
-        <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <span className="font-mono-slate hero-text-shadow shrink-0 text-[10px] uppercase tracking-widest text-zinc-300">
             Genre:
           </span>
@@ -517,7 +638,7 @@ export default function ExploreClient({
         </div>
 
         {/* SECTION HEADER + ACTIVE FILTER CLEAR */}
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="font-display hero-text-shadow text-2xl font-bold text-white sm:text-3xl">
               {sectionHeading}
@@ -559,7 +680,7 @@ export default function ExploreClient({
           </div>
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {items.map((movie) => {
                 const key = `${movie.media_type}:${movie.id}`;
                 const ratingInfo = verdicts[key];
@@ -577,38 +698,35 @@ export default function ExploreClient({
                   <Link
                     key={key}
                     href={href}
-                    onMouseEnter={() => handleHoverMovie(movie)}
-                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/70 transition duration-300 hover:-translate-y-1.5 hover:border-amber-300/50 hover:shadow-2xl"
+                    onMouseEnter={() => handleSelectSpotlight(movie)}
+                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/75 transition duration-300 hover:-translate-y-1.5 hover:border-amber-300/60 hover:shadow-2xl hover:shadow-black/60"
                   >
                     <div className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900">
-                      {movie.poster_path && (
+                      {movie.poster_path ? (
                         <img
                           src={`${TMDB_IMG}/w500${movie.poster_path}`}
                           alt={movie.title}
                           loading="lazy"
                           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-zinc-900 px-3 text-center text-xs text-zinc-500">
+                          {movie.title}
+                        </div>
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent opacity-85" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent opacity-90" />
 
-                      {/* Series Badge */}
-                      {movie.media_type === "tv" && (
-                        <span className="font-mono-slate absolute right-2 top-2 rounded-full border border-sky-300/60 bg-sky-400/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-950">
-                          SERIES
-                        </span>
-                      )}
-
-                      {/* Community Verdict Pill */}
+                      {/* Community Verdict Pill (full top width — zero overlap) */}
                       {verdict && (
                         <span
-                          className={`font-mono-slate absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          className={`font-mono-slate absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-md ${
                             verdict.id === "masterpiece" ? "badge-masterpiece" : ""
                           }`}
                           style={
                             verdict.id === "masterpiece"
                               ? undefined
                               : {
-                                  backgroundColor: "rgba(9,9,11,0.85)",
+                                  backgroundColor: "rgba(9,9,11,0.88)",
                                   color: verdict.color,
                                   border: `1px solid ${verdict.color}77`,
                                 }
@@ -618,15 +736,34 @@ export default function ExploreClient({
                         </span>
                       )}
 
-                      {/* Minimal Hover Tag: "Rate" only */}
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition duration-200 group-hover:opacity-100">
-                        <span className="font-mono-slate rounded-full border border-white/30 bg-black/75 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 backdrop-blur-md">
-                          Rate
+                      {/* Hover Overlay */}
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition duration-200 group-hover:opacity-100">
+                        <span className="font-mono-slate inline-flex items-center gap-1 rounded-full border border-amber-300/50 bg-black/80 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300 backdrop-blur-md">
+                          Rate Craft
                         </span>
                       </div>
 
+                      {/* Bottom Info Block */}
                       <div className="absolute inset-x-0 bottom-0 p-3">
-                        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-white group-hover:text-amber-300">
+                        {(movie.media_type === "tv" || ratingInfo) && (
+                          <div className="mb-1 flex items-center gap-1.5">
+                            {movie.media_type === "tv" && (
+                              <span className="font-mono-slate rounded bg-sky-400/90 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-zinc-950">
+                                SERIES
+                              </span>
+                            )}
+                            {ratingInfo && verdict && (
+                              <span
+                                className="font-mono-slate text-[10px] font-bold"
+                                style={{ color: verdict.color }}
+                              >
+                                {ratingInfo.pct}%
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-white transition group-hover:text-amber-300">
                           {movie.title}
                         </h3>
                         <div className="mt-1 flex items-center justify-between gap-1">
