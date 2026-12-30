@@ -745,22 +745,10 @@ export default function ExploreClient({
 
                       {/* Bottom Info Block */}
                       <div className="absolute inset-x-0 bottom-0 p-3">
-                        {(movie.media_type === "tv" || ratingInfo) && (
-                          <div className="mb-1 flex items-center gap-1.5">
-                            {movie.media_type === "tv" && (
-                              <span className="font-mono-slate rounded bg-sky-400/90 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-zinc-950">
-                                SERIES
-                              </span>
-                            )}
-                            {ratingInfo && verdict && (
-                              <span
-                                className="font-mono-slate text-[10px] font-bold"
-                                style={{ color: verdict.color }}
-                              >
-                                {ratingInfo.pct}%
-                              </span>
-                            )}
-                          </div>
+                        {movie.media_type === "tv" && (
+                          <span className="font-mono-slate mb-1 inline-block rounded bg-sky-400/90 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-zinc-950">
+                            SERIES
+                          </span>
                         )}
 
                         <h3 className="line-clamp-2 text-sm font-bold leading-snug text-white transition group-hover:text-amber-300">
