@@ -45,6 +45,7 @@ import {
 import { computeBlendedVerdict, ORDERED_VERDICTS } from "@/lib/verdictBlend";
 import CastCrewSection from "./CastCrewSection";
 import ScreenshotGallery from "./ScreenshotGallery";
+import ShareVerdictCard from "./ShareVerdictCard";
 import TmdbReviewsSection from "./TmdbReviewsSection";
 import WhereToWatch from "./WhereToWatch";
 import type { User } from "@supabase/supabase-js";
@@ -984,8 +985,18 @@ export default function MovieDetailClient({
           </div>
         </section>
 
+        <div className="mt-5">
+          <ShareVerdictCard
+            title={movie.title}
+            year={movie.release_date?.slice(0, 4)}
+            mediaType={mediaType}
+            posterPath={movie.poster_path}
+            tmdbScore={movie.vote_average}
+          />
+        </div>
+
         {watchProviders && (
-          <div className="mt-6">
+          <div className="mt-5">
             <WhereToWatch providers={watchProviders} title={movie.title} />
           </div>
         )}
